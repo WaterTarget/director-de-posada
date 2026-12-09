@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Director de Posada</title>
-  <meta name="claude:search" content="Guía sencilla para grabar el video de la posada de fin de año. Eliges el nivel de cada persona (verde tímido, amarillo medio, rojo estrella) y te da 5 tomas listas para grabar, una por una, con qué decirle y cómo dirigirla. Interfaz oscura estilo claqueta de cine, pensada para el celular.">
+  <meta name="claude:search" content="Guía sencilla para grabar el video de la posada de fin de año. Eliges el nivel de cada persona (verde tímido, amarillo medio, rojo estrella) y te da hasta 7 tomas listas para grabar, una por una, con qué decirle y cómo dirigirla. Interfaz oscura estilo claqueta de cine, pensada para el celular.">
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
@@ -26,7 +26,7 @@
       <div class="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-xl">🎬</div>
       <div>
         <h1 class="font-black text-lg leading-tight">Director de Posada</h1>
-        <p class="text-xs text-slate-400">5 tomas por persona</p>
+        <p class="text-xs text-slate-400">Hasta 7 tomas por persona</p>
       </div>
     </div>
 
@@ -471,11 +471,11 @@
     medio:    { label: '🟡 Medio',    text: 'text-amber-300',   bg: 'bg-amber-500/15 border-amber-500/40' },
     estrella: { label: '🔴 Estrella', text: 'text-rose-300',    bg: 'bg-rose-500/15 border-rose-500/40' }
   };
-  // Cada nivel arranca suave y va subiendo (5 tomas)
+  // Cada nivel arranca suave y va subiendo (hasta 7 tomas; "Terminar" corta antes)
   const RECIPES = {
-    timido:   ['timido', 'timido', 'timido', 'timido', 'timido'],
-    medio:    ['timido', 'medio', 'medio', 'medio', 'medio'],
-    estrella: ['timido', 'medio', 'medio', 'estrella', 'estrella']
+    timido:   ['timido', 'timido', 'timido', 'timido', 'timido', 'timido', 'timido'],
+    medio:    ['timido', 'medio', 'medio', 'timido', 'medio', 'medio', 'medio'],
+    estrella: ['timido', 'medio', 'medio', 'estrella', 'medio', 'estrella', 'estrella']
   };
   // Estas necesitan a varias personas: van en "Tomas en grupo", no en las 5 individuales
   const GROUP_IDS = ['q2', 'q4', 'q5', 'q6', 'q7', 'q8', 'z4'];
