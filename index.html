@@ -2,455 +2,104 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Director de Posada — Generador de Tomas</title>
-  <meta name="claude:search" content="Generador de tomas para grabar un video divertido tipo falso documental en la posada de fin de año. Saca tarjetas al azar con preguntas, caras, bailes y retos en equipo, filtradas por categoría y por nivel de pena (tímido, medio, estrella). Tiene modo ruleta, cronómetro 3-2-1, historial de tomas y tips anti-pena. Interfaz oscura estilo claqueta de cine, pensada para el celular.">
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Director de Posada</title>
+  <meta name="claude:search" content="Guía sencilla para grabar el video de la posada de fin de año. Eliges el nivel de cada persona (verde tímido, amarillo medio, rojo estrella) y te da 5 tomas listas para grabar, una por una, con qué decirle y cómo dirigirla. Interfaz oscura estilo claqueta de cine, pensada para el celular.">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      color-scheme: dark;
-    }
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #0b1120;
-      color: #f8fafc;
-      -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
-    }
-
-    /* Claqueta superior sutil */
-    .clapper-stripe {
-      background: repeating-linear-gradient(
-        -45deg,
-        #f59e0b,
-        #f59e0b 12px,
-        #1e293b 12px,
-        #1e293b 24px
-      );
-    }
-
-    /* Ocultar scrollbar en filtros horizontales */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-
-    /* Animación de entrada de tarjeta */
-    @keyframes cardPopIn {
-      0% {
-        opacity: 0;
-        transform: translateY(14px) scale(0.97);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-    .animate-card-in {
-      animation: cardPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    /* Pulso de grabación REC */
-    @keyframes recPulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.85); }
-    }
-    .animate-rec {
-      animation: recPulse 1.2s ease-in-out infinite;
-    }
-
-    /* Animación de número del cronómetro */
-    @keyframes countBounce {
-      0% { transform: scale(0.6); opacity: 0; }
-      50% { transform: scale(1.12); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    .animate-count {
-      animation: countBounce 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    /* Glassmorphism oscuro */
-    .glass-panel {
-      background: rgba(15, 23, 42, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-    }
+    body { font-family: 'Inter', -apple-system, sans-serif; background: #0b1120; color: #f8fafc; -webkit-tap-highlight-color: transparent; }
+    .clapper { background: repeating-linear-gradient(-45deg, #f59e0b, #f59e0b 12px, #1e293b 12px, #1e293b 24px); }
+    @keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+    .pop { animation: popIn .28s cubic-bezier(.22,1,.36,1) both; }
+    @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+    .screen { display: none; }
+    .screen.on { display: flex; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+<body class="min-h-screen flex flex-col">
+  <div class="h-1.5 clapper shrink-0"></div>
 
-  <!-- Barra decorativa tipo claqueta de cine -->
-  <div class="h-1.5 w-full clapper-stripe shrink-0"></div>
-
-  <!-- Encabezado compacto -->
-  <header class="sticky top-0 z-30 glass-panel border-b border-slate-800/90 px-4 py-3">
-    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0 text-slate-950 font-black text-lg">
-          🎬
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-white truncate">Director de Posada</h1>
-            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold text-rose-400 uppercase tracking-wider shrink-0">
-              <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-rec"></span>REC
-            </span>
-          </div>
-          <p id="progressText" class="text-xs text-slate-400 font-medium">Restantes: 32 / 32</p>
-        </div>
-      </div>
-
-      <!-- Botones rápidos de cabecera -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnTips" type="button" title="Tips Anti-Pena"
-          class="px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 active:scale-95 border border-rose-500/30 text-rose-300 text-xs font-bold transition flex items-center gap-1">
-          <span>🆘</span>
-          <span class="hidden sm:inline">Anti-Pena</span>
-        </button>
-        <button id="btnHistory" type="button" title="Historial de grabaciones"
-          class="relative px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1">
-          <span>📋</span>
-          <span id="historyBadge" class="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-extrabold">0</span>
-        </button>
-        <button id="btnAdd" type="button" title="Agregar idea propia"
-          class="px-2.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 border border-amber-500/30 text-amber-300 text-xs font-bold transition">
-          ＋
-        </button>
+  <!-- ============ PANTALLA 1: ELEGIR NIVEL ============ -->
+  <section id="home" class="screen on flex-1 flex-col w-full max-w-md mx-auto px-5 pt-6 pb-8">
+    <div class="flex items-center gap-2.5 mb-6">
+      <div class="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-xl">🎬</div>
+      <div>
+        <h1 class="font-black text-lg leading-tight">Director de Posada</h1>
+        <p class="text-xs text-slate-400">5 tomas por persona</p>
       </div>
     </div>
 
-    <!-- Filtros por categoría (Chips horizontales) -->
-    <div class="max-w-lg mx-auto mt-3">
-      <div id="categoryChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-        <!-- Se renderizan dinámicamente -->
+    <h2 class="text-3xl font-black leading-tight mb-1">¿Cómo es esta persona?</h2>
+    <p class="text-slate-400 text-sm mb-5">Elige tú o deja que ellos escojan su color.</p>
+
+    <input id="nameInput" type="text" autocomplete="off" placeholder="Nombre (opcional, para ubicarlo al editar)"
+      class="w-full rounded-2xl bg-slate-800/80 border border-slate-700 px-4 py-3.5 text-base text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 mb-4" />
+
+    <div class="flex flex-col gap-3">
+      <button data-level="timido" class="levelBtn text-left rounded-3xl p-5 bg-emerald-500/15 border-2 border-emerald-500/50 active:scale-[.98] transition">
+        <div class="text-2xl font-black text-emerald-300">🟢 Tímido</div>
+        <div class="text-sm text-emerald-100/80 mt-1">Solo caras y gestos. No tiene que hablar.</div>
+      </button>
+      <button data-level="medio" class="levelBtn text-left rounded-3xl p-5 bg-amber-500/15 border-2 border-amber-500/50 active:scale-[.98] transition">
+        <div class="text-2xl font-black text-amber-300">🟡 Medio</div>
+        <div class="text-sm text-amber-100/80 mt-1">Respuestas cortas y alguna cara chistosa.</div>
+      </button>
+      <button data-level="estrella" class="levelBtn text-left rounded-3xl p-5 bg-rose-500/15 border-2 border-rose-500/50 active:scale-[.98] transition">
+        <div class="text-2xl font-black text-rose-300">🔴 Estrella</div>
+        <div class="text-sm text-rose-100/80 mt-1">Frases, bailes y actuación. Se avienta a todo.</div>
+      </button>
+    </div>
+
+    <div class="mt-auto pt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
+      <button id="openPeople" class="text-slate-400 underline underline-offset-4">👥 Grabados: <span id="peopleCount">0</span></button>
+      <button id="openGroup" class="text-slate-400 underline underline-offset-4">📣 Tomas en grupo</button>
+      <button id="openTips" class="text-slate-400 underline underline-offset-4">💡 Tips</button>
+    </div>
+  </section>
+
+  <!-- ============ PANTALLA 2: LAS 5 TOMAS ============ -->
+  <section id="take" class="screen flex-1 flex-col w-full max-w-md mx-auto px-5 pt-4 pb-44">
+    <div class="flex items-center justify-between gap-3 mb-4">
+      <div class="min-w-0">
+        <div id="takePerson" class="text-sm font-bold truncate"></div>
+        <div id="takeCount" class="text-xs text-slate-400"></div>
       </div>
-      <!-- Filtro por nivel: cada quien elige qué tanto se avienta -->
-      <div id="levelChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 mt-2">
-        <!-- Se renderizan dinámicamente -->
-      </div>
+      <button id="btnFinish" class="shrink-0 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold">Terminar</button>
     </div>
-  </header>
+    <div id="dots" class="flex gap-1.5 mb-5"></div>
+    <div id="takeCard"></div>
+  </section>
 
-  <!-- Contenido Principal -->
-  <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-4 pb-36 flex flex-col">
-
-    <!-- Barra de utilidades rápidas sobre la tarjeta -->
-    <div class="flex items-center justify-between gap-2 mb-3">
-      <button id="btnTalentMode" type="button"
-        class="flex-1 py-2.5 px-3 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 active:scale-95 border border-indigo-400/30 text-indigo-200 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
-        <span>📱</span>
-        <span>Modo Ruleta (Mostrar)</span>
-      </button>
-      <button id="btnTimer" type="button"
-        class="flex-1 py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 border border-amber-400/30 text-amber-200 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
-        <span>⏱️</span>
-        <span>3, 2, 1 ¡Acción!</span>
-      </button>
-    </div>
-
-    <!-- Contenedor de la Tarjeta Activa -->
-    <div id="cardContainer" class="flex-1 flex flex-col">
-      <!-- Renderizado por JS -->
-    </div>
-
-    <!-- Botón sutil de reiniciar mazo al pie -->
-    <div class="mt-6 flex items-center justify-center">
-      <button id="btnResetPrompt" type="button"
-        class="text-xs text-slate-400 hover:text-amber-300 transition py-2 px-3 rounded-lg hover:bg-slate-800/60 flex items-center gap-1.5">
-        <span>🔄</span>
-        <span>Reiniciar mazo completo</span>
-      </button>
-    </div>
-  </main>
-
-  <!-- Barra de acciones fija inferior (diseño a una sola mano) -->
-  <div class="fixed bottom-0 inset-x-0 z-30 glass-panel border-t border-slate-800/90 px-4 py-3 pb-5">
-    <div class="max-w-lg mx-auto flex flex-col gap-2">
-      <button id="btnRecordNext" type="button"
-        class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-[0.98] text-slate-950 font-extrabold text-base shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
-        <span>🎬</span>
-        <span>¡Grabada! Siguiente aleatoria</span>
-      </button>
-      <button id="btnSkip" type="button"
-        class="w-full py-2.5 px-4 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-[0.98] border border-slate-700 text-slate-300 font-semibold text-sm transition flex items-center justify-center gap-1.5">
-        <span>⏭️</span>
-        <span>Saltar (dejar en mazo)</span>
-      </button>
+  <div id="takeBar" class="hidden fixed bottom-0 inset-x-0 bg-slate-950/95 border-t border-slate-800 px-5 pt-3 pb-6">
+    <div class="max-w-md mx-auto flex flex-col gap-2">
+      <button id="btnDone" class="w-full py-4 rounded-2xl bg-emerald-500 active:scale-[.98] text-slate-950 font-black text-lg transition">✅ Grabada, siguiente</button>
+      <button id="btnSwap" class="w-full py-2.5 rounded-xl text-slate-300 text-sm font-semibold">🔄 Cambiar por otra pregunta</button>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- OVERLAY 1: MODO RULETA PARA TALENTO (Pantalla completa limpia)        -->
-  <!-- ===================================================================== -->
-  <div id="talentModal" class="fixed inset-0 z-50 hidden bg-slate-950 flex-col justify-between p-5">
-    <div class="flex items-center justify-between">
-      <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold uppercase tracking-wider">
-        🎄 Reto de Posada
-      </span>
-      <button id="closeTalentModal" type="button"
-        class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700">
-        ✕ Volver a Director
-      </button>
-    </div>
+  <!-- ============ PANTALLA 3: TERMINADO ============ -->
+  <section id="end" class="screen flex-1 flex-col w-full max-w-md mx-auto px-5 pt-10 pb-8">
+    <div class="text-6xl mb-3">🎉</div>
+    <h2 id="endTitle" class="text-3xl font-black leading-tight mb-2"></h2>
+    <p class="text-slate-400 text-sm mb-5">Tomas que grabaste (te sirven para ubicarlas al editar):</p>
+    <ol id="endList" class="space-y-2 mb-8"></ol>
+    <button id="btnNext" class="mt-auto w-full py-4 rounded-2xl bg-amber-500 active:scale-[.98] text-slate-950 font-black text-lg transition">➡️ Siguiente persona</button>
+  </section>
 
-    <div class="flex-1 flex flex-col items-center justify-center text-center max-w-md mx-auto w-full my-6">
-      <div id="talentCategoryBadge" class="mb-4 px-3.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-sm font-semibold">
-        🎲 Reto
-      </div>
-      <div id="talentPromptBox" class="w-full rounded-3xl bg-gradient-to-b from-slate-900 to-slate-800/90 border-2 border-amber-500/40 p-7 shadow-2xl shadow-amber-500/10">
-        <p id="talentPromptText" class="text-2xl sm:text-3xl font-black text-white leading-snug">
-          ...
-        </p>
-      </div>
-      <p class="mt-4 text-xs text-slate-400">
-        ¡Sin miedo! Si no te gusta cómo queda, la borramos aquí mismo 😉
-      </p>
-    </div>
-
-    <div class="max-w-md mx-auto w-full flex flex-col gap-2.5 pb-2">
-      <p class="text-center text-xs font-bold uppercase tracking-wider text-slate-400">Elige tu nivel y gira</p>
-      <div class="grid grid-cols-3 gap-2">
-        <button type="button" data-talent-level="timido"
-          class="py-3 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500/40 text-emerald-200 font-extrabold text-sm active:scale-95 transition leading-tight">
-          🟢 Tímido<br><span class="text-[11px] font-medium text-emerald-300/80">Sin hablar</span>
-        </button>
-        <button type="button" data-talent-level="medio"
-          class="py-3 rounded-2xl bg-amber-500/15 border-2 border-amber-500/40 text-amber-200 font-extrabold text-sm active:scale-95 transition leading-tight">
-          🟡 Medio<br><span class="text-[11px] font-medium text-amber-300/80">Una frase</span>
-        </button>
-        <button type="button" data-talent-level="estrella"
-          class="py-3 rounded-2xl bg-rose-500/15 border-2 border-rose-500/40 text-rose-200 font-extrabold text-sm active:scale-95 transition leading-tight">
-          🔴 Estrella<br><span class="text-[11px] font-medium text-rose-300/80">Baile o actuación</span>
-        </button>
-      </div>
-      <button id="btnSpinTalent" type="button"
-        class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:from-amber-300 hover:to-orange-400 active:scale-[0.98] text-slate-950 font-black text-lg shadow-xl shadow-amber-500/25 transition">
-        🎲 ¡Toca para girar tu reto!
-      </button>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- OVERLAY 2: CRONÓMETRO 3, 2, 1 ¡ACCIÓN!                                -->
-  <!-- ===================================================================== -->
-  <div id="timerModal" class="fixed inset-0 z-50 hidden bg-slate-950/95 backdrop-blur-md flex-col items-center justify-between p-6">
-    <div class="w-full max-w-md flex items-center justify-between">
-      <button id="btnToggleSound" type="button"
-        class="px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5">
-        <span id="soundIcon">🔊</span>
-        <span id="soundLabel">Sonido ON</span>
-      </button>
-      <button id="closeTimerModal" type="button"
-        class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold">
-        ✕ Cerrar
-      </button>
-    </div>
-
-    <div class="flex flex-col items-center justify-center text-center my-auto">
-      <div id="timerPhaseLabel" class="text-sm sm:text-base font-extrabold uppercase tracking-widest text-amber-400 mb-3">
-        Listos para grabar
-      </div>
-      <div id="timerDisplay" class="w-48 h-48 rounded-full border-4 border-slate-700 bg-slate-900 flex items-center justify-center shadow-2xl">
-        <span id="timerNumber" class="text-7xl font-black text-white">3</span>
-      </div>
-      <p id="timerSubtext" class="mt-5 text-sm text-slate-300 max-w-xs">
-        3 segundos de preparación + 3 segundos de acción en cámara.
-      </p>
-    </div>
-
-    <div class="w-full max-w-md pb-2">
-      <button id="btnStartTimer" type="button"
-        class="w-full py-4 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 active:scale-[0.98] text-slate-950 font-black text-lg shadow-xl transition">
-        🎬 Iniciar 3, 2, 1 ¡ACCIÓN!
-      </button>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL 3: TIPS ANTI-PENA                                               -->
-  <!-- ===================================================================== -->
-  <div id="tipsModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm items-end sm:items-center justify-center p-3 sm:p-5">
-    <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl max-h-[85vh] overflow-y-auto">
+  <!-- ============ HOJA INFERIOR (lista, grupo, tips) ============ -->
+  <div id="sheet" class="hidden fixed inset-0 z-40 bg-slate-950/80 items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-5 max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
-          <span>🆘</span> Tips Anti-Pena (Para que nadie diga que no)
-        </h2>
-        <button id="closeTipsModal" type="button" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+        <h3 id="sheetTitle" class="text-lg font-black"></h3>
+        <button id="closeSheet" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
       </div>
-      <div class="space-y-3 text-sm">
-        <div class="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80">
-          <h3 class="font-bold text-amber-300 mb-1">1. Que cada quien elija su nivel</h3>
-          <p class="text-slate-300 leading-relaxed">Abre el <strong>Modo Ruleta</strong> y deja que la persona elija: 🟢 <em>Tímido</em> (solo cara, sin hablar), 🟡 <em>Medio</em> (una frase) o 🔴 <em>Estrella</em> (baile o actuación). Cuando eligen, ya no sienten que los obligas, y muchos empiezan en verde y terminan pidiendo el rojo.</p>
-        </div>
-        <div class="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80">
-          <h3 class="font-bold text-emerald-300 mb-1">2. Sé transparente: "es calentamiento"</h3>
-          <p class="text-slate-300 leading-relaxed">Diles: <em>"Esta es de calentamiento; si sale chido la usamos y si no, se borra"</em>. Se relajan igual que con una "prueba de audio", pero sin sentirse engañados cuando se vean en la pantalla.</p>
-        </div>
-        <div class="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80">
-          <h3 class="font-bold text-rose-300 mb-1">3. Regla de oro: el chiste nunca va contra otra persona</h3>
-          <p class="text-slate-300 leading-relaxed">Nadie señala, acusa ni balconea a un compañero que no dio permiso. Se ríen de la situación, de la chamba o de sí mismos si quieren. Es lo que hace que nadie diga "a mí no me grabes".</p>
-        </div>
-        <div class="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80">
-          <h3 class="font-bold text-indigo-300 mb-1">4. Los jefes primero</h3>
-          <p class="text-slate-300 leading-relaxed">Si el director o los jefes bailan o hacen la cara más ridícula primero, todos los demás se animan. Graba esas tomas al inicio y enséñalas.</p>
-        </div>
-        <div class="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80">
-          <h3 class="font-bold text-sky-300 mb-1">5. Enséñales un ejemplo de 10 segundos</h3>
-          <p class="text-slate-300 leading-relaxed">Antes de grabar a alguien, muéstrale un clip de cómo va quedando. Cuando ven el tono (chistoso, no burlón), pierden el miedo.</p>
-        </div>
-        <div class="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80">
-          <h3 class="font-bold text-teal-300 mb-1">6. Graba en duplas o grupitos</h3>
-          <p class="text-slate-300 leading-relaxed">A casi todos les da pena salir solos. Con un compañero al lado se echan carrilla y se olvidan de la cámara. Darles un micrófono en la mano también ayuda: se sienten protagonistas, no evaluados.</p>
-        </div>
-        <div class="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80">
-          <h3 class="font-bold text-violet-300 mb-1">7. "Si no te gusta, lo borramos" y ¿dónde se va a ver?</h3>
-          <p class="text-slate-300 leading-relaxed">Diles que si no les gusta cómo quedaron, se borra ahí mismo. Y aclara si el video es <strong>solo para la posada</strong> o si también va a ir a redes: eso cambia mucho qué tan dispuestos están.</p>
-        </div>
-
-        <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30">
-          <h3 class="font-bold text-amber-200 mb-2">🎞️ Estructura sugerida del video</h3>
-          <ol class="text-slate-300 leading-relaxed space-y-1 list-decimal list-inside">
-            <li><strong>Intro seria falsa:</strong> "Un documental sobre..." con música dramática.</li>
-            <li><strong>El año:</strong> 🎤 Tu Año, ✍️ Completa la Frase y 😶 caras.</li>
-            <li><strong>La posada:</strong> ⚡ Esto o Aquello en ping-pong rápido.</li>
-            <li><strong>El caos:</strong> 💃 bailes, frase en cadena y objeto viajero (🤝 En Equipo).</li>
-            <li><strong>Cierre emotivo:</strong> 💛 agradecimientos y grito grupal final.</li>
-            <li><strong>Bloopers</strong> junto con los créditos.</li>
-          </ol>
-          <p class="text-xs text-slate-400 mt-2">Tip: un entrevistador fijo y muy serio (tú o alguien con cara de póker) funciona como hilo conductor entre los clips.</p>
-        </div>
-      </div>
+      <div id="sheetBody" class="text-sm"></div>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 4: HISTORIAL DE GRABACIONES                                     -->
-  <!-- ===================================================================== -->
-  <div id="historyModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm items-end sm:items-center justify-center p-3 sm:p-5">
-    <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl max-h-[85vh] flex flex-col">
-      <div class="flex items-center justify-between mb-3 shrink-0">
-        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
-          <span>📋</span> Tomas Grabadas
-        </h2>
-        <button id="closeHistoryModal" type="button" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
-      </div>
-      <p class="text-xs text-slate-400 mb-3 shrink-0">Anota quién grabó cada toma para ubicarla fácil al editar, o devuélvela al mazo si la quieres repetir.</p>
-      <div id="historyList" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
-        <!-- Renderizado por JS -->
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL 5: AGREGAR IDEA PERSONALIZADA                                   -->
-  <!-- ===================================================================== -->
-  <div id="addModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm items-end sm:items-center justify-center p-3 sm:p-5">
-    <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
-          <span>✨</span> Agregar Idea Propia
-        </h2>
-        <button id="closeAddModal" type="button" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
-      </div>
-      <form id="addCardForm" class="space-y-3 text-sm">
-        <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">Categoría</label>
-          <select id="newCategory" required class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-white focus:outline-none focus:border-amber-400">
-            <option value="esto">⚡ Esto o Aquello</option>
-            <option value="frase">✍️ Completa la Frase</option>
-            <option value="caras">😶 Solo con la Cara</option>
-            <option value="anio">🎤 Tu Año</option>
-            <option value="equipo">🤝 En Equipo</option>
-            <option value="bailes">💃 Bailes y 3 seg</option>
-            <option value="cierre">💛 Cierre Emotivo</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">Nivel</label>
-          <select id="newLevel" required class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-white focus:outline-none focus:border-amber-400">
-            <option value="timido">🟢 Tímido (sin hablar)</option>
-            <option value="medio" selected>🟡 Medio (una frase)</option>
-            <option value="estrella">🔴 Estrella (baile o actuación)</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">Pregunta o Reto *</label>
-          <textarea id="newPrompt" required rows="2" placeholder="Ej. Cara de cuando te dicen que la junta se movió a las 6 pm"
-            class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"></textarea>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">🗣️ Qué decirles (Rompehielos)</label>
-          <input id="newIcebreaker" type="text" placeholder="Ej. Es calentamiento: si sale chido lo usamos, si no, se borra."
-            class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">🎭 Cómo dirigirlos ante cámara</label>
-          <input id="newDirection" type="text" placeholder="Ej. Que volteen a ver a cámara con cara de complicidad."
-            class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">🎥 Tip de cámara / edición</label>
-          <input id="newCameraTip" type="text" placeholder="Ej. Deja correr 3 segundos extra al terminar."
-            class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
-        </div>
-        <button type="submit"
-          class="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition mt-2">
-          Guardar y agregar al mazo
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL 6: CONFIRMAR REINICIO DE MAZO                                   -->
-  <!-- ===================================================================== -->
-  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl text-center">
-      <div class="text-3xl mb-2">🔄</div>
-      <h3 class="text-lg font-extrabold text-white mb-1">¿Reiniciar el mazo?</h3>
-      <p class="text-xs text-slate-400 mb-5">Todas las tarjetas volverán a estar disponibles y se limpiará el historial de grabadas. Tus ideas personalizadas se conservarán.</p>
-      <div class="flex gap-2.5">
-        <button id="cancelReset" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">Cancelar</button>
-        <button id="confirmReset" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-sm">Sí, reiniciar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast de notificación -->
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 px-4 py-2 rounded-full bg-slate-800 border border-amber-500/40 text-amber-200 text-xs font-bold shadow-xl whitespace-nowrap">
-  </div>
-
-  <script>
-    // =========================================================================
-    // 1. BANCO DE TARJETAS (preguntas universales, sin señalar a nadie)
-    //    Cada tarjeta tiene un NIVEL para que cada quien elija qué tanto se avienta:
-    //    🟢 timido = sin hablar | 🟡 medio = una frase | 🔴 estrella = baile/actuación
-    // =========================================================================
-    const CATEGORIES = [
-      { id: 'all', label: 'Todas', icon: '✨', badgeClass: 'bg-slate-800 text-slate-200 border-slate-700' },
-      { id: 'esto', label: 'Esto o Aquello', icon: '⚡', badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
-      { id: 'frase', label: 'Completa la Frase', icon: '✍️', badgeClass: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
-      { id: 'caras', label: 'Solo con la Cara', icon: '😶', badgeClass: 'bg-teal-500/15 text-teal-300 border-teal-500/30' },
-      { id: 'anio', label: 'Tu Año', icon: '🎤', badgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30' },
-      { id: 'equipo', label: 'En Equipo', icon: '🤝', badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
-      { id: 'bailes', label: 'Bailes y 3 seg', icon: '💃', badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-      { id: 'cierre', label: 'Cierre Emotivo', icon: '💛', badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
-    ];
-
-    const LEVELS = [
-      { id: 'all', label: 'Todos los niveles', short: 'Todos', icon: '🎚️', desc: '', badgeClass: 'bg-slate-800 text-slate-200 border-slate-700' },
-      { id: 'timido', label: 'Tímido', short: 'Tímido', icon: '🟢', desc: 'Sin hablar', badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
-      { id: 'medio', label: 'Medio', short: 'Medio', icon: '🟡', desc: 'Una frase', badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-      { id: 'estrella', label: 'Estrella', short: 'Estrella', icon: '🔴', desc: 'Baile o actuación', badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
-    ];
-
+<script>
+{
     const DEFAULT_CARDS = [
       // --- ⚡ ESTO O AQUELLO (7) ---
       {
@@ -567,7 +216,7 @@
         prompt: 'Cara de cuando llega la quincena.',
         icebreaker: '"Una cara de 3 segundos y listo, nada más."',
         direction: 'Que empiecen serios viendo su celular y de pronto pongan cara de felicidad absoluta.',
-        cameraTip: 'Úsalo con el cronómetro de 3 segundos; queda perfecto con un sonido de caja registradora.'
+        cameraTip: 'Cuenta 3, 2, 1 en voz alta; queda perfecto con un sonido de caja registradora.'
       },
       {
         id: 'k3', category: 'caras', level: 'timido',
@@ -595,7 +244,7 @@
         prompt: 'Zoom dramático: te piden algo urgente 5 minutos antes de la hora de salida.',
         icebreaker: '"No tienes que hablar, solo una cara estilo serie de comedia."',
         direction: 'Que empiecen muy tranquilos y al escuchar "¡YA!" volteen directo al lente con cara de "no puede ser".',
-        cameraTip: 'Zoom rápido hacia sus ojos justo cuando volteen. ¡Usa el cronómetro!'
+        cameraTip: 'Zoom rápido hacia sus ojos justo cuando volteen.'
       },
       {
         id: 'k7', category: 'caras', level: 'timido',
@@ -712,7 +361,7 @@
         id: 'b1', category: 'bailes', level: 'estrella',
         prompt: 'El paso prohibido de 3 segundos: baila como si te acabaran de decir que mañana no hay que venir.',
         icebreaker: '"No es un baile completo, literal son 3 segundos de festejo y listo."',
-        direction: 'Pon el cronómetro de 3 segundos. Entre más energético o ridículo, mejor.',
+        direction: 'Cuenta 3, 2, 1 en voz alta y que bailen solo 3 segundos. Entre más energético o ridículo, mejor.',
         cameraTip: 'Graba a 60 fps para meter cámara lenta en el mejor movimiento.'
       },
       {
@@ -789,729 +438,253 @@
       }
     ];
 
-    // =========================================================================
-    // 2. ESTADO Y PERSISTENCIA (localStorage)
-    // =========================================================================
-    const STORAGE_KEY = 'director_posada_state_v2';
-    const OLD_STORAGE_KEY = 'director_posada_state_v1';
-
-    let state = {
-      customCards: [],      // Tarjetas creadas por el usuario
-      usedIds: [],          // IDs ya marcados como grabados
-      history: [],          // [{ id, timestamp, note }]
-      activeCategory: 'all',
-      activeLevel: 'all',
-      currentCardId: null,
-      soundEnabled: true
-    };
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          state = { ...state, ...parsed };
-        } else {
-          // Rescatar ideas propias de la versión anterior del mazo
-          const oldRaw = localStorage.getItem(OLD_STORAGE_KEY);
-          if (oldRaw) {
-            const old = JSON.parse(oldRaw);
-            const catMap = { chamba: 'anio', posada: 'frase', trampa: 'equipo', bailes: 'bailes' };
-            state.customCards = (old.customCards || []).map(c => ({
-              ...c,
-              category: catMap[c.category] || 'anio',
-              level: c.level || 'medio'
-            }));
-            state.soundEnabled = old.soundEnabled !== false;
-          }
-        }
-        if (!CATEGORIES.some(c => c.id === state.activeCategory)) state.activeCategory = 'all';
-        if (!LEVELS.some(l => l.id === state.activeLevel)) state.activeLevel = 'all';
-      } catch (e) {
-        console.warn('No se pudo cargar localStorage:', e);
-      }
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn('No se pudo guardar en localStorage:', e);
-      }
-    }
-
-    function getAllCards() {
-      return [...DEFAULT_CARDS, ...state.customCards];
-    }
-
-    function matchesFilters(card, category = state.activeCategory, level = state.activeLevel) {
-      const matchesCat = category === 'all' || card.category === category;
-      const matchesLevel = level === 'all' || (card.level || 'medio') === level;
-      return matchesCat && matchesLevel;
-    }
-
-    function getAvailableCards(category = state.activeCategory, level = state.activeLevel) {
-      return getAllCards().filter(c => !state.usedIds.includes(c.id) && matchesFilters(c, category, level));
-    }
-
-    function getLevelMeta(levelId) {
-      return LEVELS.find(l => l.id === levelId) || LEVELS[2];
-    }
-
-    function getCardById(id) {
-      return getAllCards().find(c => c.id === id) || null;
-    }
-
-    function getCategoryMeta(catId) {
-      return CATEGORIES.find(c => c.id === catId) || CATEGORIES[0];
-    }
-
-    // =========================================================================
-    // 3. UTILIDADES UI (Toast y Audio Web API)
-    // =========================================================================
-    let toastTimeout = null;
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('opacity-0', '-translate-y-2');
-      el.classList.add('opacity-100', 'translate-y-0');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        el.classList.remove('opacity-100', 'translate-y-0');
-        el.classList.add('opacity-0', '-translate-y-2');
-      }, 2200);
-    }
-
-    let audioCtx = null;
-    function playBeep(freq = 660, duration = 0.12, type = 'sine') {
-      if (!state.soundEnabled) return;
-      try {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!audioCtx) audioCtx = new AudioContextClass();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {
-        // Ignorar si el navegador bloquea audio
-      }
-    }
-
-    // =========================================================================
-    // 4. LÓGICA DE SELECCIÓN ALEATORIA SIN REPETICIONES
-    // =========================================================================
-    function pickRandomCard(excludeId = null) {
-      let pool = getAvailableCards(state.activeCategory);
-      if (pool.length === 0) {
-        state.currentCardId = null;
-        saveState();
-        return null;
-      }
-      if (pool.length > 1 && excludeId) {
-        pool = pool.filter(c => c.id !== excludeId);
-      }
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      state.currentCardId = chosen.id;
-      saveState();
-      return chosen;
-    }
-
-    function markCurrentAndNext() {
-      const current = getCardById(state.currentCardId);
-      if (!current) return;
-
-      if (!state.usedIds.includes(current.id)) {
-        state.usedIds.push(current.id);
-        state.history.unshift({
-          id: current.id,
-          timestamp: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
-          note: ''
-        });
-      }
-      pickRandomCard(current.id);
-      renderAll();
-      showToast('🎬 ¡Toma guardada! Siguiente lista');
-    }
-
-    function skipCurrent() {
-      const pool = getAvailableCards(state.activeCategory);
-      if (pool.length <= 1) {
-        showToast('Es la última disponible en esta categoría');
-        return;
-      }
-      pickRandomCard(state.currentCardId);
-      renderAll();
-    }
-
-    // =========================================================================
-    // 5. RENDERIZADO PRINCIPAL
-    // =========================================================================
-    function renderChips() {
-      const container = document.getElementById('categoryChips');
-      container.innerHTML = CATEGORIES.map(cat => {
-        const isActive = state.activeCategory === cat.id;
-        const count = getAvailableCards(cat.id).length;
-        return `
-          <button type="button" data-cat="${cat.id}"
-            class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
-              isActive
-                ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-md shadow-amber-500/20'
-                : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700'
-            }">
-            <span>${cat.icon}</span>
-            <span>${cat.label}</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[10px] ${
-              isActive ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-900 text-slate-400'
-            }">${count}</span>
-          </button>
-        `;
-      }).join('');
-
-      container.querySelectorAll('button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.activeCategory = btn.dataset.cat;
-          keepOrPickCard();
-          renderAll();
-        });
-      });
-
-      const levelContainer = document.getElementById('levelChips');
-      levelContainer.innerHTML = LEVELS.map(lvl => {
-        const isActive = state.activeLevel === lvl.id;
-        const count = getAvailableCards(state.activeCategory, lvl.id).length;
-        return `
-          <button type="button" data-level="${lvl.id}" title="${lvl.desc}"
-            class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
-              isActive
-                ? 'bg-white text-slate-950 border-white shadow-md'
-                : 'bg-slate-900/80 text-slate-300 border-slate-700 hover:bg-slate-700'
-            }">
-            <span>${lvl.icon}</span>
-            <span>${lvl.short}</span>
-            ${lvl.desc ? `<span class="font-medium ${isActive ? 'text-slate-600' : 'text-slate-500'}">· ${lvl.desc}</span>` : ''}
-            <span class="px-1.5 py-0.2 rounded-full text-[10px] ${
-              isActive ? 'bg-slate-950/15 text-slate-950' : 'bg-slate-800 text-slate-400'
-            }">${count}</span>
-          </button>
-        `;
-      }).join('');
-
-      levelContainer.querySelectorAll('button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.activeLevel = btn.dataset.level;
-          keepOrPickCard();
-          renderAll();
-        });
-      });
-    }
-
-    // Conserva la tarjeta actual si sigue cumpliendo los filtros; si no, saca otra
-    function keepOrPickCard() {
-      const current = getCardById(state.currentCardId);
-      const stillValid = current && !state.usedIds.includes(current.id) && matchesFilters(current);
-      if (!stillValid) {
-        pickRandomCard();
-      } else {
-        saveState();
-      }
-    }
-
-    function renderHeaderStats() {
-      const total = getAllCards().length;
-      const remainingTotal = getAvailableCards('all', 'all').length;
-      const remainingFiltered = getAvailableCards().length;
-
-      const progressEl = document.getElementById('progressText');
-      if (state.activeCategory === 'all' && state.activeLevel === 'all') {
-        progressEl.textContent = `Restantes: ${remainingTotal} / ${total}`;
-      } else {
-        progressEl.textContent = `Este filtro: ${remainingFiltered} restantes (${remainingTotal}/${total} total)`;
-      }
-
-      document.getElementById('historyBadge').textContent = state.history.length;
-    }
-
-    function renderActiveCard() {
-      const container = document.getElementById('cardContainer');
-      const btnRecord = document.getElementById('btnRecordNext');
-      const btnSkip = document.getElementById('btnSkip');
-      const card = getCardById(state.currentCardId);
-
-      if (!card || state.usedIds.includes(card.id)) {
-        btnRecord.disabled = true;
-        btnRecord.classList.add('opacity-40', 'pointer-events-none');
-        btnSkip.disabled = true;
-        btnSkip.classList.add('opacity-40', 'pointer-events-none');
-
-        const remainingAll = getAvailableCards('all', 'all').length;
-        container.innerHTML = `
-          <div class="animate-card-in flex-1 flex flex-col items-center justify-center text-center rounded-3xl bg-slate-900/90 border border-slate-800 p-8 my-2">
-            <div class="text-5xl mb-3">🏆</div>
-            <h2 class="text-xl font-black text-white mb-2">¡Filtro completado!</h2>
-            <p class="text-sm text-slate-400 mb-6 max-w-xs">
-              ${remainingAll > 0
-                ? 'Ya no quedan tarjetas con esta categoría y nivel. Cambia de filtro arriba o mira todas.'
-                : '¡Increíble trabajo, director! Ya recorriste todo el mazo de tomas.'}
-            </p>
-            <div class="flex flex-col sm:flex-row gap-2.5 w-full max-w-xs">
-              ${remainingAll > 0 ? `
-                <button id="btnSwitchAll" type="button" class="flex-1 py-3 px-4 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm">
-                  Ver todas (${remainingAll})
-                </button>
-              ` : `
-                <button id="btnEmptyReset" type="button" class="flex-1 py-3 px-4 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm">
-                  🔄 Reiniciar mazo
-                </button>
-              `}
-            </div>
-          </div>
-        `;
-        const switchBtn = document.getElementById('btnSwitchAll');
-        if (switchBtn) {
-          switchBtn.addEventListener('click', () => {
-            state.activeCategory = 'all';
-            state.activeLevel = 'all';
-            pickRandomCard();
-            renderAll();
-          });
-        }
-        const emptyResetBtn = document.getElementById('btnEmptyReset');
-        if (emptyResetBtn) {
-          emptyResetBtn.addEventListener('click', () => openModal('resetModal'));
-        }
-        return;
-      }
-
-      btnRecord.disabled = false;
-      btnRecord.classList.remove('opacity-40', 'pointer-events-none');
-      btnSkip.disabled = false;
-      btnSkip.classList.remove('opacity-40', 'pointer-events-none');
-
-      const catMeta = getCategoryMeta(card.category);
-      const lvlMeta = getLevelMeta(card.level || 'medio');
-
-      container.innerHTML = `
-        <article class="animate-card-in rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden flex flex-col">
-          <!-- Cabecera de tarjeta -->
-          <div class="px-5 pt-4 pb-3 border-b border-slate-800/80 flex items-center justify-between gap-2 flex-wrap bg-slate-900/60">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${catMeta.badgeClass}">
-              <span>${catMeta.icon}</span>
-              <span>${catMeta.label}</span>
-            </span>
-            <span class="flex items-center gap-2">
-              ${card.isCustom ? '<span class="text-[11px] font-bold text-amber-400">★ Personalizada</span>' : ''}
-              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${lvlMeta.badgeClass}">
-                ${lvlMeta.icon} ${lvlMeta.label} · ${lvlMeta.desc}
-              </span>
-            </span>
-          </div>
-
-          <!-- 1. LA PREGUNTA O RETO -->
-          <div class="px-5 py-5 bg-gradient-to-b from-slate-800/40 to-transparent">
-            <p class="text-xl sm:text-2xl font-black text-white leading-snug tracking-tight">
-              ${escapeHtml(card.prompt)}
-            </p>
-          </div>
-
-          <!-- Bloques de dirección -->
-          <div class="px-5 pb-5 space-y-3">
-            <!-- 2. QUÉ DECIRLES (ROMPEHIELOS) -->
-            <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
-              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 mb-1 flex items-center gap-1.5">
-                <span>🗣️</span> Qué decirles (Rompehielos)
-              </div>
-              <p class="text-sm text-emerald-50/95 leading-relaxed font-medium">
-                ${escapeHtml(card.icebreaker)}
-              </p>
-            </div>
-
-            <!-- 3. CÓMO DIRIGIRLOS ANTE CÁMARA -->
-            <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25">
-              <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-1 flex items-center gap-1.5">
-                <span>🎭</span> Cómo dirigirlos ante cámara
-              </div>
-              <p class="text-sm text-amber-50/95 leading-relaxed">
-                ${escapeHtml(card.direction)}
-              </p>
-            </div>
-
-            <!-- 4. TIP DE CÁMARA / EDICIÓN -->
-            <div class="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/25">
-              <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300 mb-1 flex items-center gap-1.5">
-                <span>🎥</span> Tip de cámara / edición
-              </div>
-              <p class="text-sm text-sky-50/95 leading-relaxed">
-                ${escapeHtml(card.cameraTip)}
-              </p>
-            </div>
-          </div>
-        </article>
-      `;
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function renderAll() {
-      renderChips();
-      renderHeaderStats();
-      renderActiveCard();
-    }
-
-    // =========================================================================
-    // 6. MODO RULETA PARA TALENTO
-    // =========================================================================
-    let isSpinning = false;
-    function updateTalentView() {
-      const card = getCardById(state.currentCardId);
-      const badge = document.getElementById('talentCategoryBadge');
-      const text = document.getElementById('talentPromptText');
-
-      if (!card) {
-        badge.textContent = '✨ Mazo completado';
-        text.textContent = '¡Ya terminamos todas las preguntas de esta categoría!';
-        return;
-      }
-      const cat = getCategoryMeta(card.category);
-      const lvl = getLevelMeta(card.level || 'medio');
-      badge.textContent = `${cat.icon} ${cat.label} · ${lvl.icon} ${lvl.label}`;
-      text.textContent = card.prompt;
-    }
-
-    // La persona elige su nivel en el Modo Ruleta y gira dentro de ese nivel
-    function spinWithLevel(levelId) {
-      if (isSpinning) return;
-      state.activeLevel = levelId;
-      if (getAvailableCards().length === 0) {
-        state.activeCategory = 'all';
-      }
-      saveState();
-      renderAll();
-      spinTalentRoulette();
-    }
-
-    function spinTalentRoulette() {
-      if (isSpinning) return;
-      const pool = getAvailableCards();
-      if (pool.length === 0) {
-        showToast('No hay tarjetas disponibles en esta categoría');
-        return;
-      }
-      if (pool.length === 1) {
-        state.currentCardId = pool[0].id;
-        saveState();
-        renderAll();
-        updateTalentView();
-        showToast('¡Este es tu reto!');
-        return;
-      }
-
-      isSpinning = true;
-      const textEl = document.getElementById('talentPromptText');
-      const badgeEl = document.getElementById('talentCategoryBadge');
-      let ticks = 0;
-      const maxTicks = 12;
-
-      const interval = setInterval(() => {
-        const temp = pool[Math.floor(Math.random() * pool.length)];
-        const cat = getCategoryMeta(temp.category);
-        const lvl = getLevelMeta(temp.level || 'medio');
-        badgeEl.textContent = `${cat.icon} ${cat.label} · ${lvl.icon} ${lvl.label}`;
-        textEl.textContent = temp.prompt;
-        playBeep(440 + ticks * 30, 0.05, 'triangle');
-        ticks++;
-        if (ticks >= maxTicks) {
-          clearInterval(interval);
-          pickRandomCard(state.currentCardId);
-          updateTalentView();
-          renderAll();
-          playBeep(880, 0.18, 'sine');
-          isSpinning = false;
-        }
-      }, 75);
-    }
-
-    // =========================================================================
-    // 7. CRONÓMETRO 3, 2, 1 ¡ACCIÓN!
-    // =========================================================================
-    let timerInterval = null;
-
-    function resetTimerUI() {
-      clearInterval(timerInterval);
-      timerInterval = null;
-      document.getElementById('timerPhaseLabel').textContent = 'Listos para grabar';
-      document.getElementById('timerPhaseLabel').className = 'text-sm sm:text-base font-extrabold uppercase tracking-widest text-amber-400 mb-3';
-      document.getElementById('timerNumber').textContent = '3';
-      document.getElementById('timerDisplay').className = 'w-48 h-48 rounded-full border-4 border-slate-700 bg-slate-900 flex items-center justify-center shadow-2xl';
-      document.getElementById('timerSubtext').textContent = '3 segundos de preparación + 3 segundos de acción en cámara.';
-      document.getElementById('btnStartTimer').textContent = '🎬 Iniciar 3, 2, 1 ¡ACCIÓN!';
-    }
-
-    function runActionTimer() {
-      if (timerInterval) {
-        resetTimerUI();
-        return;
-      }
-
-      const phaseEl = document.getElementById('timerPhaseLabel');
-      const numEl = document.getElementById('timerNumber');
-      const circleEl = document.getElementById('timerDisplay');
-      const subEl = document.getElementById('timerSubtext');
-      const btnEl = document.getElementById('btnStartTimer');
-
-      btnEl.textContent = '⏹️ Detener';
-      let step = 0; // 0,1,2 = Prep (3,2,1) | 3,4,5 = Acción (3,2,1) | 6 = ¡CORTE!
-
-      function tick() {
-        numEl.classList.remove('animate-count');
-        void numEl.offsetWidth;
-        numEl.classList.add('animate-count');
-
-        if (step < 3) {
-          const val = 3 - step;
-          phaseEl.textContent = 'Prepárate...';
-          phaseEl.className = 'text-base font-extrabold uppercase tracking-widest text-amber-400 mb-3';
-          circleEl.className = 'w-48 h-48 rounded-full border-4 border-amber-400 bg-amber-500/10 flex items-center justify-center shadow-2xl shadow-amber-500/20';
-          numEl.textContent = String(val);
-          subEl.textContent = 'Miren al lente, respiren...';
-          playBeep(520, 0.1, 'sine');
-        } else if (step < 6) {
-          const val = 6 - step;
-          phaseEl.textContent = '🔴 ¡ACCIÓN!';
-          phaseEl.className = 'text-lg font-black uppercase tracking-widest text-rose-400 mb-3';
-          circleEl.className = 'w-48 h-48 rounded-full border-4 border-rose-500 bg-rose-500/20 flex items-center justify-center shadow-2xl shadow-rose-500/30';
-          numEl.textContent = String(val);
-          subEl.textContent = '¡Hagan el baile, pose o expresión ahora!';
-          playBeep(step === 3 ? 880 : 660, step === 3 ? 0.22 : 0.1, 'triangle');
-        } else {
-          phaseEl.textContent = '✅ ¡CORTE!';
-          phaseEl.className = 'text-lg font-black uppercase tracking-widest text-emerald-400 mb-3';
-          circleEl.className = 'w-48 h-48 rounded-full border-4 border-emerald-400 bg-emerald-500/20 flex items-center justify-center shadow-2xl shadow-emerald-500/20';
-          numEl.textContent = '🎬';
-          subEl.textContent = '¡Excelente toma! Deja correr 1 segundo extra por si se ríen.';
-          btnEl.textContent = '🔁 Repetir 3, 2, 1';
-          playBeep(980, 0.28, 'sine');
-          clearInterval(timerInterval);
-          timerInterval = null;
-          return;
-        }
-        step++;
-      }
-
-      tick();
-      timerInterval = setInterval(tick, 1000);
-    }
-
-    function updateSoundButton() {
-      document.getElementById('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
-      document.getElementById('soundLabel').textContent = state.soundEnabled ? 'Sonido ON' : 'Silencio';
-    }
-
-    // =========================================================================
-    // 8. HISTORIAL DE GRABACIONES
-    // =========================================================================
-    function renderHistory() {
-      const list = document.getElementById('historyList');
-      if (state.history.length === 0) {
-        list.innerHTML = `
-          <div class="text-center py-10 text-slate-400 text-sm">
-            <div class="text-3xl mb-2">🎞️</div>
-            Aún no has marcado ninguna toma como grabada.
-          </div>
-        `;
-        return;
-      }
-
-      list.innerHTML = state.history.map((item, idx) => {
-        const card = getCardById(item.id);
-        if (!card) return '';
-        const cat = getCategoryMeta(card.category);
-        return `
-          <div class="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-2">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5 text-[11px] text-slate-400 mb-1">
-                  <span>${cat.icon} ${cat.label}</span>
-                  <span>•</span>
-                  <span>${item.timestamp}</span>
-                </div>
-                <p class="text-sm font-bold text-white leading-snug">${escapeHtml(card.prompt)}</p>
-              </div>
-              <button type="button" data-restore="${item.id}" title="Devolver al mazo"
-                class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-amber-500 hover:text-slate-950 text-slate-200 text-[11px] font-bold transition">
-                ↩️ Devolver
-              </button>
-            </div>
-            <input type="text" data-note-idx="${idx}" value="${escapeHtml(item.note)}"
-              placeholder="Nota rápida (ej. Juan - Ventas, quedó buenísima)"
-              class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
-          </div>
-        `;
-      }).join('');
-
-      list.querySelectorAll('input[data-note-idx]').forEach(input => {
-        input.addEventListener('input', (e) => {
-          const i = Number(e.target.dataset.noteIdx);
-          if (state.history[i]) {
-            state.history[i].note = e.target.value;
-            saveState();
-          }
-        });
-      });
-
-      list.querySelectorAll('button[data-restore]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const id = btn.dataset.restore;
-          state.usedIds = state.usedIds.filter(u => u !== id);
-          state.history = state.history.filter(h => h.id !== id);
-          if (!state.currentCardId) state.currentCardId = id;
-          saveState();
-          renderHistory();
-          renderAll();
-          showToast('↩️ Tarjeta devuelta al mazo');
-        });
-      });
-    }
-
-    // =========================================================================
-    // 9. GESTIÓN DE MODALES Y EVENTOS
-    // =========================================================================
-    function openModal(id, flexMode = 'flex') {
-      const el = document.getElementById(id);
-      el.classList.remove('hidden');
-      el.classList.add(flexMode);
-    }
-
-    function closeModal(id, flexMode = 'flex') {
-      const el = document.getElementById(id);
-      el.classList.add('hidden');
-      el.classList.remove(flexMode);
-    }
-
-    function initEvents() {
-      document.getElementById('btnRecordNext').addEventListener('click', markCurrentAndNext);
-      document.getElementById('btnSkip').addEventListener('click', skipCurrent);
-
-      // Modo Talento
-      document.getElementById('btnTalentMode').addEventListener('click', () => {
-        updateTalentView();
-        openModal('talentModal');
-      });
-      document.getElementById('closeTalentModal').addEventListener('click', () => closeModal('talentModal'));
-      document.getElementById('btnSpinTalent').addEventListener('click', spinTalentRoulette);
-      document.querySelectorAll('[data-talent-level]').forEach(btn => {
-        btn.addEventListener('click', () => spinWithLevel(btn.dataset.talentLevel));
-      });
-
-      // Cronómetro
-      document.getElementById('btnTimer').addEventListener('click', () => {
-        resetTimerUI();
-        updateSoundButton();
-        openModal('timerModal');
-      });
-      document.getElementById('closeTimerModal').addEventListener('click', () => {
-        resetTimerUI();
-        closeModal('timerModal');
-      });
-      document.getElementById('btnStartTimer').addEventListener('click', runActionTimer);
-      document.getElementById('btnToggleSound').addEventListener('click', () => {
-        state.soundEnabled = !state.soundEnabled;
-        saveState();
-        updateSoundButton();
-      });
-
-      // Tips Anti-Pena
-      document.getElementById('btnTips').addEventListener('click', () => openModal('tipsModal'));
-      document.getElementById('closeTipsModal').addEventListener('click', () => closeModal('tipsModal'));
-      document.getElementById('tipsModal').addEventListener('click', (e) => {
-        if (e.target.id === 'tipsModal') closeModal('tipsModal');
-      });
-
-      // Historial
-      document.getElementById('btnHistory').addEventListener('click', () => {
-        renderHistory();
-        openModal('historyModal');
-      });
-      document.getElementById('closeHistoryModal').addEventListener('click', () => closeModal('historyModal'));
-      document.getElementById('historyModal').addEventListener('click', (e) => {
-        if (e.target.id === 'historyModal') closeModal('historyModal');
-      });
-
-      // Agregar Idea Propia
-      document.getElementById('btnAdd').addEventListener('click', () => openModal('addModal'));
-      document.getElementById('closeAddModal').addEventListener('click', () => closeModal('addModal'));
-      document.getElementById('addModal').addEventListener('click', (e) => {
-        if (e.target.id === 'addModal') closeModal('addModal');
-      });
-      document.getElementById('addCardForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const prompt = document.getElementById('newPrompt').value.trim();
-        if (!prompt) return;
-
-        const newCard = {
-          id: 'custom_' + Date.now(),
-          category: document.getElementById('newCategory').value,
-          level: document.getElementById('newLevel').value,
-          prompt,
-          icebreaker: document.getElementById('newIcebreaker').value.trim() || '"Pregunta rapidísima de 5 segundos para el video de la posada; si no te gusta, la borramos."',
-          direction: document.getElementById('newDirection').value.trim() || 'Que respondan natural mirando directo a la cámara.',
-          cameraTip: document.getElementById('newCameraTip').value.trim() || 'Deja correr 3 segundos extra al terminar para capturar risas.',
-          isCustom: true
-        };
-
-        state.customCards.push(newCard);
-        state.currentCardId = newCard.id;
-        if (!matchesFilters(newCard)) {
-          state.activeCategory = 'all';
-          state.activeLevel = 'all';
-        }
-        saveState();
-        e.target.reset();
-        closeModal('addModal');
-        renderAll();
-        showToast('✨ Idea agregada y lista para grabar');
-      });
-
-      // Reiniciar mazo
-      document.getElementById('btnResetPrompt').addEventListener('click', () => openModal('resetModal'));
-      document.getElementById('cancelReset').addEventListener('click', () => closeModal('resetModal'));
-      document.getElementById('confirmReset').addEventListener('click', () => {
-        state.usedIds = [];
-        state.history = [];
-        state.activeCategory = 'all';
-        state.activeLevel = 'all';
-        pickRandomCard();
-        saveState();
-        closeModal('resetModal');
-        renderAll();
-        showToast('🔄 Mazo reiniciado al 100%');
-      });
-    }
-
-    // =========================================================================
-    // 10. ARRANQUE
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      const current = getCardById(state.currentCardId);
-      if (!current || state.usedIds.includes(current.id)) {
-        pickRandomCard();
-      }
-      initEvents();
-      renderAll();
+  // Tarjetas extra de nivel estrella, para una sola persona
+  DEFAULT_CARDS.push(
+    { id: 's1', category: 'bailes', level: 'estrella',
+      prompt: 'Festeja como si acabaras de meter el gol de la final, 3 segundos.',
+      icebreaker: '"Imagina que es el último minuto y anotaste tú. ¡Festéjalo!"',
+      direction: 'Que corran, se barran, abracen al aire... entre más exagerado, mejor.',
+      cameraTip: 'Cámara lenta en el momento del grito.' },
+    { id: 's2', category: 'anio', level: 'estrella',
+      prompt: 'Comercial de 5 segundos: anuncia tu área como si fuera un producto de televisión.',
+      icebreaker: '"Véndeme tu área como en los comerciales de madrugada."',
+      direction: 'Voz de locutor, sonrisa enorme y remate con "¡llame ya!" o un pulgar arriba.',
+      cameraTip: 'En edición agrega un letrero tipo "Oferta por tiempo limitado".' },
+    { id: 's3', category: 'bailes', level: 'estrella',
+      prompt: 'Karaoke de 3 segundos: canta el coro de tu canción favorita con todo el sentimiento.',
+      icebreaker: '"Solo el coro, 3 segundos, como si estuvieras en concierto."',
+      direction: 'Ojos cerrados, mano en el pecho o micrófono imaginario. Drama total.',
+      cameraTip: 'Zoom lento hacia su cara mientras canta.' },
+    { id: 's4', category: 'anio', level: 'estrella',
+      prompt: 'Alfombra roja: llega, posa para las fotos y di "¡Gracias, gracias, sin fotos por favor!"',
+      icebreaker: '"Hoy eres la estrella de la posada; los paparazzi te esperan."',
+      direction: 'Que caminen hacia la cámara, se tapen la cara como celebridad y luego posen.',
+      cameraTip: 'En edición agrega flashes de cámara.' }
+  );
+
+  const CATS = {
+    esto: '⚡ Esto o aquello', frase: '✍️ Completa la frase', caras: '😶 Solo con la cara',
+    anio: '🎤 Tu año', equipo: '🤝 En equipo', bailes: '💃 Baile o pose', cierre: '💛 Cierre'
+  };
+  const LEVELS = {
+    timido:   { label: '🟢 Tímido',   text: 'text-emerald-300', bg: 'bg-emerald-500/15 border-emerald-500/40' },
+    medio:    { label: '🟡 Medio',    text: 'text-amber-300',   bg: 'bg-amber-500/15 border-amber-500/40' },
+    estrella: { label: '🔴 Estrella', text: 'text-rose-300',    bg: 'bg-rose-500/15 border-rose-500/40' }
+  };
+  // Cada nivel arranca suave y va subiendo (5 tomas)
+  const RECIPES = {
+    timido:   ['timido', 'timido', 'timido', 'timido', 'timido'],
+    medio:    ['timido', 'medio', 'medio', 'medio', 'medio'],
+    estrella: ['timido', 'medio', 'medio', 'estrella', 'estrella']
+  };
+  // Estas necesitan a varias personas: van en "Tomas en grupo", no en las 5 individuales
+  const GROUP_IDS = ['q2', 'q4', 'q5', 'q6', 'q7', 'q8', 'z4'];
+  const SOLO = DEFAULT_CARDS.filter(c => !GROUP_IDS.includes(c.id));
+  const GROUP = DEFAULT_CARDS.filter(c => GROUP_IDS.includes(c.id));
+  const byId = id => DEFAULT_CARDS.find(c => c.id === id);
+
+  // ---------- Estado guardado en el celular ----------
+  const KEY = 'director_posada_simple_v1';
+  let state = { usage: {}, people: [], session: null, groupDone: [] };
+  try { const raw = localStorage.getItem(KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const $ = id => document.getElementById(id);
+
+  // Escoge la tarjeta menos usada de ese nivel, sin repetir en la sesión y variando categoría
+  function pickCard(level, exclude, prevCat) {
+    let pool = SOLO.filter(c => c.level === level && !exclude.includes(c.id));
+    if (!pool.length) pool = SOLO.filter(c => !exclude.includes(c.id));
+    const varied = pool.filter(c => c.category !== prevCat);
+    if (varied.length) pool = varied;
+    const min = Math.min(...pool.map(c => state.usage[c.id] || 0));
+    const least = pool.filter(c => (state.usage[c.id] || 0) === min);
+    return least[Math.floor(Math.random() * least.length)].id;
+  }
+
+  function startSession(level) {
+    const name = $('nameInput').value.trim();
+    const cards = [];
+    RECIPES[level].forEach(slot => {
+      const prev = cards.length ? byId(cards[cards.length - 1]).category : null;
+      cards.push(pickCard(slot, cards, prev));
     });
-  </script>
+    state.session = { name, level, cards, idx: 0, done: [] };
+    save();
+    show('take');
+  }
+
+  function show(screen) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === screen));
+    $('takeBar').classList.toggle('hidden', screen !== 'take');
+    if (screen === 'take') renderTake();
+    if (screen === 'home') { $('peopleCount').textContent = state.people.length; }
+    window.scrollTo(0, 0);
+  }
+
+  function renderTake() {
+    const s = state.session;
+    const card = byId(s.cards[s.idx]);
+    const lvl = LEVELS[s.level];
+    $('takePerson').innerHTML = `<span class="${lvl.text}">${lvl.label}</span>${s.name ? ' · ' + esc(s.name) : ''}`;
+    $('takeCount').textContent = `Toma ${s.idx + 1} de ${s.cards.length}`;
+    $('dots').innerHTML = s.cards.map((_, i) =>
+      `<div class="h-2 flex-1 rounded-full ${i < s.idx ? 'bg-emerald-500' : i === s.idx ? 'bg-amber-400' : 'bg-slate-700'}"></div>`).join('');
+    const cl = LEVELS[card.level];
+    $('takeCard').innerHTML = `
+      <article class="pop rounded-3xl bg-slate-900 border border-slate-800 p-5">
+        <div class="flex flex-wrap gap-2 mb-4 text-xs font-bold">
+          <span class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">${CATS[card.category] || ''}</span>
+          <span class="px-2.5 py-1 rounded-full border ${cl.bg} ${cl.text}">${cl.label}</span>
+        </div>
+        <p class="text-2xl font-black leading-snug mb-5">${esc(card.prompt)}</p>
+        <div class="space-y-3">
+          <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/25 p-3.5">
+            <div class="text-[11px] font-extrabold uppercase tracking-wide text-emerald-300 mb-1">🗣️ Dile</div>
+            <p class="text-[15px] text-emerald-50">${esc(card.icebreaker)}</p>
+          </div>
+          <div class="rounded-2xl bg-amber-500/10 border border-amber-500/25 p-3.5">
+            <div class="text-[11px] font-extrabold uppercase tracking-wide text-amber-300 mb-1">🎭 Cómo dirigirlo</div>
+            <p class="text-[15px] text-amber-50">${esc(card.direction)}</p>
+          </div>
+          <p class="text-sm text-slate-400 px-1">🎥 ${esc(card.cameraTip)}</p>
+        </div>
+      </article>`;
+    $('btnDone').textContent = s.idx === s.cards.length - 1 ? '✅ Grabada, terminar' : '✅ Grabada, siguiente';
+  }
+
+  function markDone() {
+    const s = state.session;
+    const id = s.cards[s.idx];
+    state.usage[id] = (state.usage[id] || 0) + 1;
+    s.done.push(id);
+    if (s.idx >= s.cards.length - 1) return finish();
+    s.idx++;
+    save();
+    renderTake();
+    window.scrollTo(0, 0);
+  }
+
+  function swapCard() {
+    const s = state.session;
+    const slot = RECIPES[s.level][s.idx] || s.level;
+    const prev = s.idx > 0 ? byId(s.cards[s.idx - 1]).category : null;
+    const current = s.cards[s.idx];
+    // Bajar un poco el peso de la que se saltó para que no vuelva enseguida
+    state.usage[current] = (state.usage[current] || 0) + 0.5;
+    s.cards[s.idx] = pickCard(slot, s.cards, prev);
+    save();
+    renderTake();
+  }
+
+  function finish() {
+    const s = state.session;
+    if (s.done.length) {
+      state.people.unshift({
+        name: s.name || `Persona ${state.people.length + 1}`,
+        level: s.level,
+        time: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+        takes: s.done
+      });
+    }
+    $('endTitle').textContent = s.done.length
+      ? `¡Listo${s.name ? ', ' + s.name : ''}! ${s.done.length} ${s.done.length === 1 ? 'toma' : 'tomas'}`
+      : 'Sin tomas grabadas';
+    $('endList').innerHTML = s.done.map((id, i) =>
+      `<li class="flex gap-3 rounded-2xl bg-slate-900 border border-slate-800 p-3"><span class="text-emerald-400 font-black">${i + 1}</span><span class="text-sm">${esc(byId(id).prompt)}</span></li>`).join('')
+      || '<li class="text-slate-500 text-sm">No se marcó ninguna toma.</li>';
+    state.session = null;
+    $('nameInput').value = '';
+    save();
+    show('end');
+  }
+
+  // ---------- Hoja inferior ----------
+  function openSheet(title, html, bind) {
+    $('sheetTitle').textContent = title;
+    $('sheetBody').innerHTML = html;
+    $('sheet').classList.remove('hidden');
+    $('sheet').classList.add('flex');
+    if (bind) bind();
+  }
+  function closeSheet() { $('sheet').classList.add('hidden'); $('sheet').classList.remove('flex'); }
+
+  function showPeople() {
+    const list = state.people.map(p => `
+      <div class="rounded-2xl bg-slate-800/70 border border-slate-700 p-3.5 mb-2.5">
+        <div class="flex justify-between gap-2 mb-1.5">
+          <span class="font-bold">${esc(p.name)} <span class="${LEVELS[p.level].text} font-semibold">${LEVELS[p.level].label}</span></span>
+          <span class="text-slate-400 text-xs shrink-0">${esc(p.time)}</span>
+        </div>
+        <ol class="list-decimal list-inside text-slate-300 text-xs space-y-0.5">${p.takes.map(id => `<li>${esc(byId(id)?.prompt)}</li>`).join('')}</ol>
+      </div>`).join('') || '<p class="text-slate-400">Todavía no has grabado a nadie.</p>';
+    openSheet(`👥 Grabados (${state.people.length})`, list + (state.people.length ? `
+      <button id="btnReset" class="w-full mt-3 py-3 rounded-xl bg-slate-800 border border-slate-700 text-rose-300 font-bold">Borrar lista y empezar de cero</button>` : ''),
+      () => {
+        const b = $('btnReset');
+        if (!b) return;
+        b.addEventListener('click', () => {
+          if (b.dataset.sure) {
+            state = { usage: {}, people: [], session: null, groupDone: [] };
+            save(); closeSheet(); show('home');
+          } else {
+            b.dataset.sure = '1';
+            b.textContent = '¿Seguro? Toca otra vez para borrar';
+            b.classList.add('bg-rose-500', 'text-white');
+          }
+        });
+      });
+  }
+
+  function showGroup() {
+    const html = `<p class="text-slate-400 mb-3">Para el final, cuando estén juntos. Toca una para marcarla como grabada.</p>` +
+      GROUP.map(c => {
+        const done = state.groupDone.includes(c.id);
+        return `<button data-g="${c.id}" class="w-full text-left rounded-2xl border p-3.5 mb-2.5 ${done ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-slate-800/70 border-slate-700'}">
+          <div class="font-bold mb-1">${done ? '✅ ' : '⬜ '}${esc(c.prompt)}</div>
+          <div class="text-xs text-slate-400">${esc(c.direction)}</div>
+        </button>`;
+      }).join('');
+    openSheet('📣 Tomas en grupo', html, () => {
+      document.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => {
+        const id = b.dataset.g;
+        state.groupDone = state.groupDone.includes(id) ? state.groupDone.filter(x => x !== id) : [...state.groupDone, id];
+        save(); showGroup();
+      }));
+    });
+  }
+
+  function showTips() {
+    const tips = [
+      ['Que elijan su color', 'Si eligen ellos, no sienten que los obligas. Muchos empiezan en verde y piden el rojo.'],
+      ['"Es calentamiento"', 'Diles: "si sale chido la usamos y si no, se borra". Se relajan sin sentirse engañados.'],
+      ['El chiste nunca va contra otro', 'Nadie señala ni balconea a un compañero. Se ríen de la chamba o de sí mismos.'],
+      ['Los jefes primero', 'Si el jefe hace la cara más ridícula primero, todos se animan.'],
+      ['Graba en duplas', 'Con alguien al lado se echan carrilla y se olvidan de la cámara.'],
+      ['Deja correr 3 segundos', 'Las mejores risas salen justo cuando creen que ya terminaste.'],
+      ['Aclara dónde se va a ver', 'Diles si es solo para la posada o también para redes.']
+    ];
+    openSheet('💡 Tips para que nadie diga que no', tips.map(([t, d]) =>
+      `<div class="mb-3"><div class="font-bold text-amber-300">${t}</div><div class="text-slate-300">${d}</div></div>`).join(''));
+  }
+
+  // ---------- Eventos ----------
+  document.querySelectorAll('.levelBtn').forEach(b => b.addEventListener('click', () => startSession(b.dataset.level)));
+  $('btnDone').addEventListener('click', markDone);
+  $('btnSwap').addEventListener('click', swapCard);
+  $('btnFinish').addEventListener('click', finish);
+  $('btnNext').addEventListener('click', () => show('home'));
+  $('openPeople').addEventListener('click', showPeople);
+  $('openGroup').addEventListener('click', showGroup);
+  $('openTips').addEventListener('click', showTips);
+  $('closeSheet').addEventListener('click', closeSheet);
+  $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+
+  // Si se cerró la página a media persona, retomar donde iba
+  if (state.session && state.session.cards && state.session.cards.every(byId)) show('take');
+  else { state.session = null; show('home'); }
+}
+</script>
 </body>
 </html>

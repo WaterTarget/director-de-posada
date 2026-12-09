@@ -1,4 +1,3 @@
-# Director de Posada — Generador de Tomas
+# Director de Posada
 
-Herramienta para grabar un video divertido tipo falso documental en la posada de fin de año.
-Saca tarjetas al azar con preguntas, caras, bailes y retos en equipo, filtradas por categoría y por nivel (Tímido, Medio, Estrella).
+Guía sencilla para grabar el video de la posada: eliges el nivel de cada persona (🟢 Tímido, 🟡 Medio, 🔴 Estrella) y te da 5 tomas para grabar, una por una.
