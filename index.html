@@ -17,17 +17,33 @@
     .screen.on { display: flex; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen min-h-[100dvh] flex flex-col">
   <div class="h-1.5 clapper shrink-0"></div>
 
   <!-- ============ PANTALLA 1: ELEGIR NIVEL ============ -->
   <section id="home" class="screen on flex-1 flex-col w-full max-w-md mx-auto px-5 pt-6 pb-8">
-    <div class="flex items-center gap-2.5 mb-6">
+    <div class="flex items-center gap-2.5 mb-4">
       <div class="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-xl">🎬</div>
       <div>
         <h1 class="font-black text-lg leading-tight">Director de Posada</h1>
         <p class="text-xs text-slate-400">Hasta 7 tomas por persona</p>
       </div>
+    </div>
+
+    <!-- Opciones siempre visibles arriba -->
+    <div class="grid grid-cols-3 gap-2 mb-6">
+      <button id="openPeople" class="rounded-2xl bg-slate-800/90 border border-slate-700 py-2.5 px-1 active:scale-95 transition">
+        <div class="text-xl leading-none mb-1">👥</div>
+        <div class="text-xs font-bold text-slate-200">Grabados <span id="peopleCount" class="ml-0.5 px-1.5 rounded-full bg-emerald-500/20 text-emerald-300">0</span></div>
+      </button>
+      <button id="openGroup" class="rounded-2xl bg-slate-800/90 border border-slate-700 py-2.5 px-1 active:scale-95 transition">
+        <div class="text-xl leading-none mb-1">📣</div>
+        <div class="text-xs font-bold text-slate-200">Tomas en grupo</div>
+      </button>
+      <button id="openTips" class="rounded-2xl bg-slate-800/90 border border-slate-700 py-2.5 px-1 active:scale-95 transition">
+        <div class="text-xl leading-none mb-1">💡</div>
+        <div class="text-xs font-bold text-slate-200">Tips</div>
+      </button>
     </div>
 
     <h2 class="text-3xl font-black leading-tight mb-1">¿Cómo es esta persona?</h2>
@@ -51,11 +67,6 @@
       </button>
     </div>
 
-    <div class="mt-auto pt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
-      <button id="openPeople" class="text-slate-400 underline underline-offset-4">👥 Grabados: <span id="peopleCount">0</span></button>
-      <button id="openGroup" class="text-slate-400 underline underline-offset-4">📣 Tomas en grupo</button>
-      <button id="openTips" class="text-slate-400 underline underline-offset-4">💡 Tips</button>
-    </div>
   </section>
 
   <!-- ============ PANTALLA 2: LAS 5 TOMAS ============ -->
@@ -71,7 +82,7 @@
     <div id="takeCard"></div>
   </section>
 
-  <div id="takeBar" class="hidden fixed bottom-0 inset-x-0 bg-slate-950/95 border-t border-slate-800 px-5 pt-3 pb-6">
+  <div id="takeBar" class="hidden fixed bottom-0 inset-x-0 bg-slate-950/95 border-t border-slate-800 px-5 pt-3" style="padding-bottom: max(1.5rem, env(safe-area-inset-bottom));">
     <div class="max-w-md mx-auto flex flex-col gap-2">
       <button id="btnDone" class="w-full py-4 rounded-2xl bg-emerald-500 active:scale-[.98] text-slate-950 font-black text-lg transition">✅ Grabada, siguiente</button>
       <button id="btnSwap" class="w-full py-2.5 rounded-xl text-slate-300 text-sm font-semibold">🔄 Cambiar por otra pregunta</button>
